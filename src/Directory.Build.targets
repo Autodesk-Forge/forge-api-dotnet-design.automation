@@ -1,12 +1,12 @@
 <Project>
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.targets', '$(MSBuildThisFileDirectory)../'))" />
-  <!-- Push the nuget package that this project builds to nuget.org
-  Ignore exit code so failures including the value of NugetApiKey do not get echo-ed.
-  Continue on errors. Publishing can fail if the package version isn't updated and we get conflict.
+  <!-- Push the nuget package that this project builds to nuget.org.
+  EchoOff keeps the value of NugetApiKey out of the log, also when the push fails.
+  skip-duplicate skips a version that is already published, so only a real failure (ex. 403) stops the build.
   -->
   <Target Name="Push" DependsOnTargets="Pack">
-    <Exec Command="dotnet nuget push @(NuGetPackOutput->WithMetadataValue('Extension','.nupkg')) -k=$(NugetApiKey) -s nuget.org"
-          IgnoreExitCode="true"
-          ContinueOnError="true"/>
+    <Error Condition="'$(NugetApiKey)' == ''" Text="NugetApiKey is not set." />
+    <Exec Command="dotnet nuget push @(NuGetPackOutput->WithMetadataValue('Extension','.nupkg')) --api-key $(NugetApiKey) --source https://api.nuget.org/v3/index.json --skip-duplicate"
+          EchoOff="true" />
   </Target>
 </Project>
